@@ -1,0 +1,8 @@
+{
+  "kind": "zsandbox-tenant-export",
+  "service": "zsandbox",
+  "candidate": "s39-worktree",
+  "sha256": "5e53f65b6c9280811faa6d973864ca872630d0438ea138b1bd56c35f657b6785",
+  "operationsSHA256": "3a72046e92466b5e952fa6611e02b1ff85447c83760a633af54f667a48cfd413",
+  "generator": 2
+}

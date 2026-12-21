@@ -1,0 +1,6335 @@
+{
+  "components": {
+    "responses": {
+      "AgentSandboxProblem": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "expired": {
+                "value": {
+                  "error": "EXPIRED"
+                }
+              },
+              "forbidden": {
+                "value": {
+                  "error": "FORBIDDEN"
+                }
+              },
+              "hidden": {
+                "value": {
+                  "error": "NOT_FOUND"
+                }
+              },
+              "unavailable": {
+                "value": {
+                  "error": "GUEST_UNAVAILABLE"
+                }
+              }
+            },
+            "schema": {
+              "$ref": "#/components/schemas/AgentSandboxError"
+            }
+          }
+        },
+        "description": "Tenant request rejection or state unavailable. Cross-tenant IDs return the same NOT_FOUND as an absent ID."
+      }
+    },
+    "schemas": {
+      "AgentSandboxArtifact": {
+        "properties": {
+          "artifactId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cleanupAttempts": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "executionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "guestGeneration": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "length": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sandboxId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "Ready",
+              "Expired",
+              "DeleteFailed",
+              "Deleted"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifactId",
+          "sandboxId",
+          "executionId",
+          "guestGeneration",
+          "contentType",
+          "length",
+          "sha256",
+          "state",
+          "expiresAt",
+          "cleanupAttempts"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxCommand": {
+        "properties": {
+          "workingDirectory": {
+            "description": "Optional object with path (nonempty relative directory) and generation (current positive integer), only on editor protocol 1. Never interpreted by a shell."
+          },
+          "argv": {
+            "items": {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "argv"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxConnection": {
+        "properties": {
+          "fileTransfer": {
+            "$ref": "#/components/schemas/AgentSandboxTransferLimits"
+          },
+          "protocolVersion": {
+            "type": "integer"
+          },
+          "pythonSessionProtocol": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "protocolVersion"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxCreate": {
+        "properties": {
+          "reference": {
+            "maxLength": 96,
+            "type": "string"
+          },
+          "templateVersion": {
+            "pattern": "^(agent-linux-v3|sandbox-tpl-[0-9a-f]{32})$",
+            "type": "string"
+          },
+          "ttlSeconds": {
+            "default": 900,
+            "maximum": 3600,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "templateVersion"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxDigest": {
+        "properties": {
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxError": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "executionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxExecution": {
+        "properties": {
+          "endedAtMS": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "executionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "exitCode": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "startedAtMS": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "Running",
+              "Exited",
+              "Cancelled",
+              "TimedOut",
+              "Unknown"
+            ],
+            "type": "string"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "stdout": {
+            "type": "string"
+          },
+          "timedOut": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "executionId",
+          "state",
+          "exitCode",
+          "stdout",
+          "stderr",
+          "timedOut",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxExecutionMetadata": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "executionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "exitCode": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "Running",
+              "Exited",
+              "Cancelled",
+              "TimedOut",
+              "Unknown",
+              "Rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "executionId",
+          "state",
+          "exitCode",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxFile": {
+        "properties": {
+          "createAtGeneration": {
+            "description": "Optional positive integer for JSON PUT only. Requires editor protocol 1 and the current guest generation. Atomically create a new path, never replace. Maximum 65536 bytes."
+          },
+          "content": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxLabeledCreate": {
+        "properties": {
+          "metadata": {
+            "additionalProperties": {
+              "maxLength": 256,
+              "type": "string"
+            },
+            "maxProperties": 16,
+            "type": "object"
+          },
+          "reference": {
+            "maxLength": 96,
+            "type": "string"
+          },
+          "templateVersion": {
+            "pattern": "^(agent-linux-v3|sandbox-tpl-[0-9a-f]{32})$",
+            "type": "string"
+          },
+          "ttlSeconds": {
+            "default": 900,
+            "maximum": 3600,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "templateVersion"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxMetadata": {
+        "properties": {
+          "admissionClosedAt": {
+            "description": "Time when the original creation intent was confirmed closed before admission. Present for confirmed Expired sessions with no runtime allocation.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connectAction": {
+            "$ref": "#/components/schemas/SandboxActionHint"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "destroyAction": {
+            "$ref": "#/components/schemas/SandboxActionHint"
+          },
+          "diskBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "executions": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSandboxExecutionMetadata"
+            },
+            "type": "array"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generation": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "memoryMiB": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "maxLength": 256,
+              "type": "string"
+            },
+            "maxProperties": 16,
+            "type": "object"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permissions": {
+            "properties": {
+              "cancel": {
+                "type": "boolean"
+              },
+              "content": {
+                "type": "boolean"
+              },
+              "destroy": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "quality": {
+            "type": "string"
+          },
+          "readyAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reclaimedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "revocationState": {
+            "enum": [
+              "None",
+              "Pending",
+              "Confirmed"
+            ],
+            "type": "string"
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runtimeState": {
+            "type": "string"
+          },
+          "sandboxId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "Accepted",
+              "Starting",
+              "Ready",
+              "Unknown",
+              "Expired",
+              "Reclaiming",
+              "Destroyed"
+            ],
+            "type": "string"
+          },
+          "templateVersion": {
+            "type": "string"
+          },
+          "vcpus": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "continuity": {
+            "enum": [
+              "DISABLED",
+              "WORKSPACE",
+              "MANAGED"
+            ],
+            "type": "string"
+          },
+          "costSource": {
+            "enum": [
+              "INSTANCE_USAGE"
+            ],
+            "type": "string"
+          },
+          "lifecycleKind": {
+            "enum": [
+              "Temporary",
+              "WorkspaceBinding",
+              "Managed"
+            ],
+            "type": "string"
+          },
+          "workspaceAction": {
+            "$ref": "#/components/schemas/SandboxActionHint"
+          }
+        },
+        "required": [
+          "sandboxId",
+          "templateVersion",
+          "state",
+          "runtimeState"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxReceipt": {
+        "properties": {
+          "operationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sandboxId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sandboxId",
+          "operationId"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxTransferAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "begin",
+              "status",
+              "chunk",
+              "commit",
+              "abort"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "contentEncoding": "base64",
+            "description": "Required for upload chunk.",
+            "maxLength": 349528,
+            "type": "string"
+          },
+          "file": {
+            "description": "Required for chunk and commit.",
+            "maximum": 15,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "files": {
+            "description": "Required for begin. Upload entries require byte length and SHA-256. Download entries supply workspace paths only.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "length": {
+                  "maximum": 16777216,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "path": {
+                  "description": "Relative path of a regular workspace file.",
+                  "maxLength": 2063,
+                  "type": "string"
+                },
+                "sha256": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "type": "array"
+          },
+          "offset": {
+            "description": "Required for chunk.",
+            "maximum": 16777216,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sha256": {
+            "description": "Required for upload chunk.",
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxTransferBatch": {
+        "properties": {
+          "expiresAtMS": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSandboxTransferFile"
+            },
+            "type": "array"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/AgentSandboxTransferLimits"
+          },
+          "state": {
+            "enum": [
+              "Open",
+              "Completed",
+              "Aborted"
+            ],
+            "type": "string"
+          },
+          "transferId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transferId",
+          "state",
+          "files",
+          "limits",
+          "expiresAtMS"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxTransferChunk": {
+        "properties": {
+          "content": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "eof": {
+            "type": "boolean"
+          },
+          "length": {
+            "maximum": 262144,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nextOffset": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "offset": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offset",
+          "nextOffset",
+          "length",
+          "sha256",
+          "content",
+          "eof"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxTransferFile": {
+        "properties": {
+          "confirmedOffset": {
+            "description": "Bytes durably confirmed by the guest for this upload.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "length": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "Pending",
+              "Committed",
+              "Aborted",
+              "Rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "length",
+          "sha256",
+          "confirmedOffset",
+          "state"
+        ],
+        "type": "object"
+      },
+      "AgentSandboxTransferLimits": {
+        "properties": {
+          "chunkBytes": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idleSeconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxBatchBytes": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxFileBytes": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxFiles": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxStagingBytes": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "version": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "chunkBytes",
+          "maxFileBytes",
+          "maxBatchBytes",
+          "maxFiles",
+          "maxStagingBytes",
+          "idleSeconds"
+        ],
+        "type": "object"
+      },
+      "DeveloperCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "after": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "argv": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cols": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "input": {
+            "format": "byte",
+            "type": "string"
+          },
+          "rows": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "seconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sequence": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "DeveloperEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "format": "byte",
+            "type": "string"
+          },
+          "exitCode": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cursor",
+          "type"
+        ],
+        "type": "object"
+      },
+      "DeveloperResult": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DeveloperEvent"
+            },
+            "type": "array"
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "exitCode": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "group": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "sequence": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "executionId",
+          "state",
+          "sequence",
+          "group",
+          "ready",
+          "truncated",
+          "events"
+        ],
+        "type": "object"
+      },
+      "DiskVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "capturedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "memoryBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "memoryUntilMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sourceAction": {
+            "type": "string"
+          },
+          "sourceLease": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sourceMode": {
+            "type": "string"
+          },
+          "sourceParentVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceSandboxId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "versionId",
+          "sizeBytes",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "GovernancePage": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "precision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "quota": {
+            "type": "string"
+          },
+          "rounding": {
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "snapshot": {
+            "type": "string"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshot",
+          "columns",
+          "rows",
+          "hash",
+          "count",
+          "totals",
+          "precision",
+          "rounding",
+          "quota"
+        ],
+        "type": "object"
+      },
+      "GovernanceQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "csv": {
+            "type": "boolean"
+          },
+          "end": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "layer": {
+            "type": "string"
+          },
+          "limit": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "project": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": "string"
+          },
+          "start": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "start",
+          "end",
+          "layer",
+          "offset",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "PreviewCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "browser": {
+            "type": "string"
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "previewId": {
+            "type": "string"
+          },
+          "seconds": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "executionId"
+        ],
+        "type": "object"
+      },
+      "PreviewReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "closed": {
+            "type": "boolean"
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "previewId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "previewId",
+          "executionId",
+          "url",
+          "expiresAt",
+          "closed"
+        ],
+        "type": "object"
+      },
+      "SandboxActionHint": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "allowed",
+              "denied",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SandboxReadInput": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "operation": {
+            "pattern": "^[a-z][a-z0-9-]{0,47}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "date"
+        ],
+        "type": "object"
+      },
+      "SandboxReadResult": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "requestId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "Succeeded",
+              "Unknown",
+              "Revoked",
+              "Failed",
+              "Cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "state"
+        ],
+        "type": "object"
+      },
+      "SourceImport": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "commit"
+        ],
+        "type": "object"
+      },
+      "SourceReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "sandboxId": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "commit",
+          "sha256",
+          "sandboxId"
+        ],
+        "type": "object"
+      },
+      "WorkspaceIntent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "bind",
+              "snapshot",
+              "restore",
+              "clone",
+              "renew",
+              "release",
+              "deleteVersion",
+              "delete",
+              "pause",
+              "hibernate",
+              "wake",
+              "recover"
+            ],
+            "type": "string"
+          },
+          "deadlineVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "displayName": {
+            "description": "Optional on create only. Omit for legacy requests.",
+            "type": "string"
+          },
+          "idleSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lease": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "disk",
+              "memory"
+            ],
+            "type": "string"
+          },
+          "retentionSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sandboxId": {
+            "type": "string"
+          },
+          "storageBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "templateVersion": {
+            "type": "string"
+          },
+          "ttlSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "WorkspaceOperation": {
+        "additionalProperties": false,
+        "properties": {
+          "appliedMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "deadlineMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deadlineVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "elapsedMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/WorkspaceIntent"
+          },
+          "key": {
+            "type": "string"
+          },
+          "lease": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lossWindowMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "disk",
+              "memory"
+            ],
+            "type": "string"
+          },
+          "previousMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sandboxId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "Applied",
+              "Pending",
+              "Conflict",
+              "Expired",
+              "NoCapacity",
+              "DiskRequired"
+            ],
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "intent",
+          "workspaceId",
+          "state"
+        ],
+        "type": "object"
+      },
+      "WorkspaceView": {
+        "additionalProperties": false,
+        "properties": {
+          "activityAt": {
+            "type": "string"
+          },
+          "deadlineMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deadlineVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "hardMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "idleSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "instanceExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastLease": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastSandboxId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lease": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "leaseExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "disk",
+              "memory"
+            ],
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "renewable": {
+            "type": "boolean"
+          },
+          "renewalLimitAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "costSource": {
+            "enum": [
+              "INSTANCE_USAGE_AND_VERSION_BYTES"
+            ],
+            "type": "string"
+          },
+          "idleMode": {
+            "enum": [
+              "disk",
+              "memory"
+            ],
+            "type": "string"
+          },
+          "lifecycleKind": {
+            "enum": [
+              "Workspace"
+            ],
+            "type": "string"
+          },
+          "memoryReason": {
+            "enum": [
+              "DISABLED",
+              "NO_IMAGE",
+              "EXPIRED",
+              "NO_GRANT",
+              "RECHECK"
+            ],
+            "type": "string"
+          },
+          "pauseReason": {
+            "enum": [
+              "DISABLED",
+              "NOT_ACTIVE",
+              "EXPIRED",
+              "FORBIDDEN",
+              "PENDING",
+              "NO_GRANT",
+              "RECHECK"
+            ],
+            "type": "string"
+          },
+          "recoveryBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recoveryExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recoveryMemoryUntilMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recoveryReason": {
+            "enum": [
+              "BOUND",
+              "PENDING",
+              "FORBIDDEN",
+              "NO_VERSION",
+              "RECHECK"
+            ],
+            "type": "string"
+          },
+          "recoveryVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "renewalReason": {
+            "type": "string"
+          },
+          "reservedBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "retentionSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sandboxId": {
+            "type": "string"
+          },
+          "serverTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sourceVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "storageBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "templateVersion": {
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/DiskVersion"
+            },
+            "type": "array"
+          },
+          "workspaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspaceId",
+          "phase",
+          "lease",
+          "versions"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "oidc": {
+        "openIdConnectUrl": "https://issuer.invalid/.well-known/openid-configuration",
+        "type": "openIdConnect"
+      },
+      "sandboxApplication": {
+        "description": "Tenant Sandbox application credential issued through a verified management session",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "ZSVirt Sandbox tenant SDK",
+    "version": "0.1.0-alpha.1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1alpha1/artifact-inbox": {
+      "get": {
+        "operationId": "listArtifactInbox",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "artifactId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "cleanupAttempts": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          },
+                          "deletedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "executionId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "guestGeneration": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "length": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "permission": {
+                            "enum": [
+                              "owner",
+                              "metadata",
+                              "content"
+                            ],
+                            "type": "string"
+                          },
+                          "publishedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "sandboxId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "pattern": "^[a-f0-9]{64}$",
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": [
+                              "Ready",
+                              "Expired",
+                              "DeleteFailed",
+                              "Deleted"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "artifactId",
+                          "sandboxId",
+                          "executionId",
+                          "guestGeneration",
+                          "contentType",
+                          "length",
+                          "sha256",
+                          "state",
+                          "expiresAt",
+                          "cleanupAttempts",
+                          "permission"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Only active grants to the current identity. Metadata alone does not authorize download."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/capabilities": {
+      "get": {
+        "operationId": "getSandboxCapabilities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "features": {
+                      "additionalProperties": {
+                        "type": "boolean"
+                      },
+                      "type": "object"
+                    },
+                    "reasons": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "serverTime": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Current principal and deployment. Reauthorize each request."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/governance": {
+      "post": {
+        "description": "Frozen project report in UTC seconds. Repeat the key, filters and snapshot for all pages. Each row is a JSON array of strings in columns order. Hash sorted UTF-8 rows with LF terminators.",
+        "operationId": "queryGovernance",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernancePage"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Report page or full CSV"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/governance/concurrency": {
+      "get": {
+        "operationId": "getProjectConcurrency",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "coverage": {
+                      "format": "double",
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "running": {
+                            "format": "int64",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "unknown": {
+                            "format": "int64",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "limits": {
+                      "items": {
+                        "properties": {
+                          "held": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "limit": {
+                            "format": "int64",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "remaining": {
+                            "format": "int64",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "resource": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "observedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "peak": {
+                      "format": "int64",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "running": {
+                      "format": "int64",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "unknown": {
+                      "format": "int64",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Authorized project, separate from billing and placement."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes": {
+      "get": {
+        "operationId": "listAgentSandboxes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "reference",
+            "schema": {
+              "maxLength": 96,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "Accepted",
+                "Starting",
+                "Ready",
+                "Unknown",
+                "Reclaiming",
+                "Destroyed",
+                "Expired"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "templateVersion",
+            "schema": {
+              "pattern": "^(agent-linux-v[1-3]|sandbox-tpl-[0-9a-f]{32})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/AgentSandboxMetadata"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Metadata for the visible sandboxes in this tenant"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "operationId": "createAgentSandbox",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSandboxCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "operationId": "01900000-0000-7000-8000-000000000002",
+                  "sandboxId": "01900000-0000-7000-8000-000000000001"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxReceipt"
+                }
+              }
+            },
+            "description": "Admit a trusted template. Replay the normalized request under the same subject and key to recover the same IDs."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/inventory": {
+      "get": {
+        "description": "When features.inventoryQuery is true, exact sandboxId and project-scoped action hints are available. Sort by time then sandboxId in the same direction. Keep all filters and sort options unchanged across cursor pages. A hint never authorizes a write.",
+        "operationId": "queryAgentSandboxes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "reference",
+            "schema": {
+              "maxLength": 96,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "Accepted",
+                "Starting",
+                "Ready",
+                "Unknown",
+                "Reclaiming",
+                "Destroyed",
+                "Expired"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "templateVersion",
+            "schema": {
+              "pattern": "^(agent-linux-v[1-3]|sandbox-tpl-[0-9a-f]{32})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "createdFrom",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "createdTo",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "vcpus",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "memoryMiB",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "diskBytes",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "labelKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "labelValue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sandboxId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "createdAt",
+                "expiresAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "createAction": {
+                      "$ref": "#/components/schemas/SandboxActionHint"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/AgentSandboxMetadata"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Metadata for the visible sandboxes in this tenant"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "operationId": "createLabeledSandbox",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSandboxLabeledCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "operationId": "01900000-0000-7000-8000-000000000002",
+                  "sandboxId": "01900000-0000-7000-8000-000000000001"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxReceipt"
+                }
+              }
+            },
+            "description": "Admit a trusted template. Replay the normalized request under the same subject and key to recover the same IDs."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/metrics/latest": {
+      "get": {
+        "operationId": "getLatestSandboxMetrics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "maxLength": 1849,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "cpuPeak": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cpuPercent": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cpuValid": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "diskBytes": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "diskPeak": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "diskTotalBytes": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "expected": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "generation": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "memoryBytes": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "memoryPeak": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "memoryTotalBytes": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "quality": {
+                            "type": "string"
+                          },
+                          "sampledAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "sandboxId": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "valid": {
+                            "format": "int64",
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Latest authorized samples for at most 50 distinct comma-separated IDs."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}": {
+      "delete": {
+        "operationId": "destroyAgentSandbox",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxReceipt"
+                }
+              }
+            },
+            "description": "Request host reclamation"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "get": {
+        "operationId": "getAgentSandbox",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxMetadata"
+                }
+              }
+            },
+            "description": "Lifecycle and persisted observation"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/artifact-recipients": {
+      "get": {
+        "operationId": "listArtifactRecipients",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "applicationId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "applicationId",
+                          "expiresAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Only explicitly authorized recipient applications. Grants require a fresh authorization check."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/artifacts": {
+      "get": {
+        "operationId": "listAgentSandboxArtifacts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "artifactId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "cleanupAttempts": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          },
+                          "deletedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "executionId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "guestGeneration": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "length": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "permission": {
+                            "enum": [
+                              "owner",
+                              "metadata",
+                              "content"
+                            ],
+                            "type": "string"
+                          },
+                          "publishedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "sandboxId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "pattern": "^[a-f0-9]{64}$",
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": [
+                              "Ready",
+                              "Expired",
+                              "DeleteFailed",
+                              "Deleted"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "artifactId",
+                          "sandboxId",
+                          "executionId",
+                          "guestGeneration",
+                          "contentType",
+                          "length",
+                          "sha256",
+                          "state",
+                          "expiresAt",
+                          "cleanupAttempts",
+                          "permission"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Only the current publisher’s visible, unexpired artifacts. Verify length and SHA-256 on download."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "description": "Explicitly copy one verified workspace file from an execution created by the caller in the current guest generation.",
+        "operationId": "publishAgentSandboxArtifact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "contentType": {
+                    "type": "string"
+                  },
+                  "executionId": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "length": {
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "path": {
+                    "maxLength": 2063,
+                    "type": "string"
+                  },
+                  "retentionSeconds": {
+                    "default": 3600,
+                    "maximum": 86400,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "sha256": {
+                    "pattern": "^[a-f0-9]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "executionId",
+                  "path",
+                  "contentType",
+                  "length",
+                  "sha256"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxArtifact"
+                }
+              }
+            },
+            "description": "Published artifact or snapshot for the original idempotency key and inputs."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/artifacts/{aid}": {
+      "get": {
+        "description": "Read authorized artifact metadata and cleanup state independently of the source Sandbox lifetime.",
+        "operationId": "getAgentSandboxArtifact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxArtifact"
+                }
+              }
+            },
+            "description": "Artifact metadata."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/artifacts/{aid}/access": {
+      "post": {
+        "description": "Set or revoke access to one artifact for a recipient in the same tenant. The recipient is an application ID or issuer-scoped subject key.",
+        "operationId": "changeAgentSandboxArtifactAccess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "grant",
+                      "revoke"
+                    ],
+                    "type": "string"
+                  },
+                  "permission": {
+                    "description": "Required when granting access.",
+                    "enum": [
+                      "metadata",
+                      "content"
+                    ],
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action",
+                  "recipient"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Access change applied."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/artifacts/{aid}/content": {
+      "get": {
+        "description": "Deliver the published bytes with online authorization throughout the stream.",
+        "operationId": "downloadAgentSandboxArtifact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Authorized artifact attachment.",
+            "headers": {
+              "X-Content-SHA256": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/connect": {
+      "get": {
+        "operationId": "connectAgentSandbox",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxConnection"
+                }
+              }
+            },
+            "description": "Reconnect after a current binding handshake without extending TTL"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "GUEST_UNAVAILABLE"
+                }
+              }
+            },
+            "description": "Waiting for a ready guest or a fenced or unreachable Host"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/developer": {
+      "post": {
+        "description": "Start open (rows, cols) or background (argv) with seconds 1..3600 and a stable key. Use executionId for poll with after cursor, status, close, input (1..4096 bytes), resize or interrupt. Controls use successive sequence starting at 1. Never retry unconfirmed input. Unknown retains the slot.",
+        "operationId": "developerSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeveloperCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeveloperResult"
+                }
+              }
+            },
+            "description": "Current receipt"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/directory": {
+      "get": {
+        "operationId": "listAgentSandboxDirectory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "editor": {
+                      "type": "object",
+                      "properties": {
+                        "protocol": {"type": "integer", "enum": [1]},
+                        "sandboxId": {"type": "string", "format": "uuid"},
+                        "generation": {"type": "integer", "minimum": 1},
+                        "requiresWorkspaceForTerminal": {"type": "boolean"},
+                        "createOnly": {"type": "boolean"},
+                        "workingDirectory": {"type": "boolean"}
+                      },
+                      "required": ["protocol", "sandboxId", "generation", "requiresWorkspaceForTerminal", "createOnly", "workingDirectory"]
+                    },
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "fileVersion": {
+                            "description": "Opaque file identity when requested with Prefer: include=\"file-versions\" and supported by the guest.",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "file",
+                              "directory"
+                            ],
+                            "type": "string"
+                          },
+                          "length": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "kind",
+                          "length"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items",
+                    "version",
+                    "truncated"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One bounded page relative to the workspace root. Refresh after a directory version conflict. A truncated scan does not establish absence."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/executions": {
+      "get": {
+        "description": "When features.diagnosticTail is true, read older pages with cursor or newer items with after=watermark. Keep query filters unchanged. Newer pages are ascending by insertion sequence, older pages descending. While hasMore, repeat with the returned watermark for after or nextCursor for cursor. Use a fixed UTC [start,end) for history, omit end to follow. Expired retention is reported separately from paging.",
+        "operationId": "listAgentSandboxExecutions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generation",
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "executionId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "coverageStart": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expired": {
+                      "type": "boolean"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "executionId": {
+                            "type": "string"
+                          },
+                          "exitCode": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "generation": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "late": {
+                            "type": "boolean"
+                          },
+                          "level": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "sequence": {
+                            "pattern": "^[1-9][0-9]*$",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    },
+                    "retainedFrom": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "watermark": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Authorized summary only. UTC [start,end), bounded retention."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "operationId": "executeAgentSandboxCommand",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "argv": [
+                  "python3",
+                  "sum.py"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/AgentSandboxCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Replay the already registered execution by the original sandbox and request key"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Register and start argv in the guest"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "busy": {
+                    "value": {
+                      "error": "BUSY"
+                    }
+                  },
+                  "conflict": {
+                    "value": {
+                      "error": "CONFLICT"
+                    }
+                  },
+                  "lostAck": {
+                    "value": {
+                      "error": "OUTCOME_UNKNOWN"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxError"
+                }
+              }
+            },
+            "description": "Busy, request key conflict, or outcome unknown. Recover with the original Execution ID or request key.",
+            "headers": {
+              "X-Execution-ID": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/executions/{eid}": {
+      "get": {
+        "operationId": "getAgentSandboxExecution",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "executionId": "01900000-0000-7000-8000-000000000003",
+                  "exitCode": 1,
+                  "state": "Exited",
+                  "stderr": "KeyError: 'total'",
+                  "stdout": "",
+                  "timedOut": false,
+                  "truncated": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Guest execution result. A nonzero exit code is a completed execution."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/executions/{eid}/cancel": {
+      "post": {
+        "operationId": "cancelAgentSandboxExecution",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Request cancellation and return the current execution snapshot"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/executions/{eid}/events": {
+      "get": {
+        "operationId": "subscribeAgentSandboxExecution",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "eid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "example": "id: 1\nevent: stdout\ndata: {\"cursor\":1,\"type\":\"stdout\",\"data\":\"NDIK\"}\n\nid: 2\nevent: exit\ndata: {\"cursor\":2,\"type\":\"exit\",\"state\":\"Exited\",\"exitCode\":0}\n\nevent: end\ndata: {}\n",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "SSE with strictly increasing IDs and JSON data. stdout and stderr data are Base64 encoded. End of subscription is signaled by an end event after the execution's terminal event. Closing a subscription does not cancel the command."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "CURSOR_GAP"
+                }
+              }
+            },
+            "description": "Unavailable cursor or unknown launch outcome"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/file-transfers/{direction}/{tid}": {
+      "post": {
+        "description": "Operate a caller-identified batch, using zero-based file indexes and offsets. An upload commits each verified file independently. A download resumes at the last offset confirmed by the client. The same transfer ID and input can recover an interrupted request.",
+        "operationId": "operateAgentSandboxFileTransfer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "direction",
+            "required": true,
+            "schema": {
+              "enum": [
+                "upload",
+                "download"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSandboxTransferAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AgentSandboxTransferBatch"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AgentSandboxTransferFile"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AgentSandboxTransferChunk"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Batch or per-file receipt, or a download chunk."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/files/{name}": {
+      "get": {
+        "operationId": "readAgentSandboxFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxFile"
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Read up to 8 MiB of guest workspace data. Request application/octet-stream for raw bytes.",
+            "headers": {
+              "X-Content-SHA256": {
+                "schema": {
+                  "pattern": "^[a-f0-9]{64}$",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "put": {
+        "operationId": "writeAgentSandboxFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required for application/octet-stream.",
+            "in": "header",
+            "name": "X-Content-SHA256",
+            "schema": {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSandboxFile"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "maxLength": 8388608,
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxDigest"
+                }
+              }
+            },
+            "description": "Atomically replace a workspace file. A replay is scoped to the sandbox and returns its original receipt."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/imports": {
+      "post": {
+        "description": "Approved repository alias and full commit only. Atomically publish into a new directory named by the alias.",
+        "operationId": "importSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceReceipt"
+                }
+              }
+            },
+            "description": "Current receipt"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/lifecycle": {
+      "get": {
+        "description": "When features.diagnosticTail is true, read older pages with cursor or newer items with after=watermark. Keep query filters unchanged. Newer pages are ascending by insertion sequence, older pages descending. While hasMore, repeat with the returned watermark for after or nextCursor for cursor. Use a fixed UTC [start,end) for history, omit end to follow. Expired retention is reported separately from paging.",
+        "operationId": "listAgentSandboxLifecycle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generation",
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "executionId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "coverageStart": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expired": {
+                      "type": "boolean"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "executionId": {
+                            "type": "string"
+                          },
+                          "exitCode": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "generation": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "late": {
+                            "type": "boolean"
+                          },
+                          "level": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "sequence": {
+                            "pattern": "^[1-9][0-9]*$",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    },
+                    "retainedFrom": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "watermark": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Authorized summary only. UTC [start,end), bounded retention."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/logs": {
+      "get": {
+        "description": "When features.diagnosticTail is true, read older pages with cursor or newer items with after=watermark. Keep query filters unchanged. Newer pages are ascending by insertion sequence, older pages descending. While hasMore, repeat with the returned watermark for after or nextCursor for cursor. Use a fixed UTC [start,end) for history, omit end to follow. Expired retention is reported separately from paging.",
+        "operationId": "listAgentSandboxLogs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generation",
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "executionId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "coverageStart": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expired": {
+                      "type": "boolean"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "executionId": {
+                            "type": "string"
+                          },
+                          "exitCode": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "generation": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "late": {
+                            "type": "boolean"
+                          },
+                          "level": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "sequence": {
+                            "pattern": "^[1-9][0-9]*$",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    },
+                    "retainedFrom": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "watermark": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Authorized summary only. UTC [start,end), bounded retention."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/metrics": {
+      "get": {
+        "operationId": "listAgentSandboxMetrics",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "envelope",
+            "schema": {
+              "enum": [
+                1
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step",
+            "schema": {
+              "enum": [
+                15,
+                60,
+                300
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 360,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "cpuMin": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+
+                          "cpuPeak": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cpuPercent": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cpuValid": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "diskBytes": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "diskMin": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+
+                          "diskPeak": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "diskTotalBytes": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "expected": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "generation": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "latestSampledAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "memoryBytes": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "memoryMin": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+
+                          "memoryPeak": {
+                            "format": "double",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "memoryTotalBytes": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "quality": {
+                            "type": "string"
+                          },
+                          "sampledAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "sandboxId": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "valid": {
+                            "format": "int64",
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    },
+                    "step": {
+                      "format": "int64",
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "UTC [start,end), up to 24 hours. Missing values are not zero."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/network": {
+      "get": {
+        "operationId": "getAgentSandboxNetwork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Request per-operation facts in compatible deployments.",
+            "in": "header",
+            "name": "Prefer",
+            "schema": {
+              "enum": [
+                "include=\"operations\""
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "controlledRead": {
+                      "type": "string"
+                    },
+                    "controlledReadUntil": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "dns": {
+                      "type": "string"
+                    },
+                    "domains": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "facts": {
+                      "description": "Optional, permission-filtered evidence. No domains, credentials, preview handles or response bodies. Authorization is reported separately.",
+                      "properties": {
+                        "inbound": {
+                          "properties": {
+                            "direction": {
+                              "type": "string"
+                            },
+                            "observedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "description": "Preview approval state on tcp:8080, never a reachability test.",
+                              "type": "string"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "lastDenial": {
+                          "properties": {
+                            "at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "generation": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "source": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "operations": {
+                          "description": "Current application grants, latest settled read first. The first row supplies the summary and deadline. No live probe.",
+                          "items": {
+                            "properties": {
+                              "expiresAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "observedAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "operation": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "enum": [
+                                  "application-grant"
+                                ],
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "idle",
+                                  "Succeeded",
+                                  "Failed",
+                                  "Revoked",
+                                  "Cancelled"
+                                ],
+                                "type": "string"
+                              },
+                              "target": {
+                                "description": "Authorized alias only, never a domain or address.",
+                                "type": "string"
+                              },
+                              "unresolved": {
+                                "description": "At least one unresolved request. The status and observedAt still reflect only settled reads.",
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "format": "int64",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "operation",
+                              "target",
+                              "source",
+                              "status",
+                              "expiresAt",
+                              "version"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "outbound": {
+                          "properties": {
+                            "direction": {
+                              "type": "string"
+                            },
+                            "observedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "description": "Latest settled registered HTTPS read for the owning application, if available. No probe is sent.",
+                              "type": "string"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "unavailable": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "preview": {
+                      "type": "string"
+                    },
+                    "previewUntil": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "proxy": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Declared policy and optional observations. Unknown values are not access grants."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/previews": {
+      "post": {
+        "description": "Open with executionId, port 8080 and seconds 1..600. Approve with previewId and browser fingerprint from that origin. Close with previewId. Never share management credentials.",
+        "operationId": "developerPreview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewReceipt"
+                }
+              }
+            },
+            "description": "Current receipt"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/python-sessions": {
+      "post": {
+        "description": "Open one Python interpreter per Sandbox. The successful opening execution ID identifies the session.",
+        "operationId": "openAgentSandboxPythonSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Snapshot for the original request key and inputs"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Register the action under a new execution ID"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/python-sessions/{sid}": {
+      "delete": {
+        "description": "Close this Python session and release its guest process.",
+        "operationId": "closeAgentSandboxPythonSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Snapshot for the original request key and inputs"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Register the action under a new execution ID"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/python-sessions/{sid}/executions": {
+      "post": {
+        "description": "Evaluate one cell in the authorized live interpreter.",
+        "operationId": "evaluateAgentSandboxPythonSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "description": "Python source limited to 8192 UTF-8 bytes.",
+                    "maxLength": 8192,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Snapshot for the original request key and inputs"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSandboxExecution"
+                }
+              }
+            },
+            "description": "Register the action under a new execution ID"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/reads": {
+      "post": {
+        "description": "Registered read for the owning application. Keep the original key and query Unknown outcomes without resubmitting.",
+        "operationId": "submitAgentSandboxRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxReadInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxReadResult"
+                }
+              }
+            },
+            "description": "Bound request state and approved numeric result"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/sandboxes/{id}/reads/{key}": {
+      "get": {
+        "description": "Registered read for the owning application. Keep the original key and query Unknown outcomes without resubmitting.",
+        "operationId": "getAgentSandboxRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxReadResult"
+                }
+              }
+            },
+            "description": "Bound request state and approved numeric result"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/template-builds": {
+      "get": {
+        "operationId": "listTemplateBuilds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "artifactDigest": {
+                            "type": "string"
+                          },
+                          "buildId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "canApprove": {
+                            "type": "boolean"
+                          },
+                          "commit": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "definitionSha256": {
+                            "type": "string"
+                          },
+                          "evidenceAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": [
+                              "Queued",
+                              "Building",
+                              "Unconfirmed",
+                              "Failed",
+                              "Succeeded",
+                              "Approved",
+                              "Published",
+                              "Withdrawn"
+                            ],
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "buildId",
+                          "state",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Authorized build summaries only."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/template-builds/{id}/logs": {
+      "get": {
+        "operationId": "listTemplateBuildLogs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "evidenceMissing": {
+                      "type": "boolean"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "stage": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "stage",
+                          "reason",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    },
+                    "redacted": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items",
+                    "evidenceMissing",
+                    "redacted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Redacted stage evidence only. Missing evidence does not imply success."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/templates": {
+      "get": {
+        "operationId": "listTemplates",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capability",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "artifactDigest": {
+                            "type": "string"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "buildId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "capabilities": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "diskBytes": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "memoryMiB": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "protocol": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "publishedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": [
+                              "Queued",
+                              "Building",
+                              "Unconfirmed",
+                              "Failed",
+                              "Succeeded",
+                              "Approved",
+                              "Published",
+                              "Withdrawn"
+                            ],
+                            "type": "string"
+                          },
+                          "tags": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "vcpus": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "state",
+                          "available",
+                          "protocol",
+                          "vcpus",
+                          "memoryMiB",
+                          "diskBytes",
+                          "artifactDigest"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Authorized template versions. Availability is rechecked on admission."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/templates/{version}": {
+      "get": {
+        "operationId": "getTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "artifactDigest": {
+                      "type": "string"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "buildId": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "diskBytes": {
+                      "format": "int64",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "memoryMiB": {
+                      "format": "int64",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "protocol": {
+                      "format": "int64",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "publishedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "Queued",
+                        "Building",
+                        "Unconfirmed",
+                        "Failed",
+                        "Succeeded",
+                        "Approved",
+                        "Published",
+                        "Withdrawn"
+                      ],
+                      "type": "string"
+                    },
+                    "tags": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "vcpus": {
+                      "format": "int64",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "state",
+                    "available",
+                    "protocol",
+                    "vcpus",
+                    "memoryMiB",
+                    "diskBytes",
+                    "artifactDigest"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Immutable version and current availability."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/templates/{version}/tags": {
+      "get": {
+        "operationId": "listTemplateTags",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "previous": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "tag": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "tag",
+                          "version",
+                          "revision",
+                          "reason",
+                          "at"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Visible tag changes for this version."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/workspace-operations/{key}": {
+      "get": {
+        "description": "Owner scoped workspace. Only Applied confirms an operation. Preserve the original key on timeout.",
+        "operationId": "getWorkspaceOperation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOperation"
+                }
+              }
+            },
+            "description": "Workspace or original intent"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/workspaces": {
+      "get": {
+        "operationId": "listWorkspaces",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sandboxId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phase",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "templateVersion",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "activityAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "deadlineMs": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "deadlineVersion": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "instanceExpiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastCapturedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastLease": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "lastSandboxId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "lease": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "leaseExpiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "phase": {
+                            "type": "string"
+                          },
+                          "renewable": {
+                            "type": "boolean"
+                          },
+                          "renewalLimitAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "costSource": {
+                            "enum": [
+                              "INSTANCE_USAGE_AND_VERSION_BYTES"
+                            ],
+                            "type": "string"
+                          },
+                          "idleMode": {
+                            "enum": [
+                              "disk",
+                              "memory"
+                            ],
+                            "type": "string"
+                          },
+                          "lifecycleKind": {
+                            "enum": [
+                              "Workspace"
+                            ],
+                            "type": "string"
+                          },
+                          "memoryReason": {
+                            "enum": [
+                              "DISABLED",
+                              "NO_IMAGE",
+                              "EXPIRED",
+                              "NO_GRANT",
+                              "RECHECK"
+                            ],
+                            "type": "string"
+                          },
+                          "pauseReason": {
+                            "enum": [
+                              "DISABLED",
+                              "NOT_ACTIVE",
+                              "EXPIRED",
+                              "FORBIDDEN",
+                              "PENDING",
+                              "NO_GRANT",
+                              "RECHECK"
+                            ],
+                            "type": "string"
+                          },
+                          "recoveryBytes": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "recoveryExpiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "recoveryMemoryUntilMs": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "recoveryReason": {
+                            "enum": [
+                              "BOUND",
+                              "PENDING",
+                              "FORBIDDEN",
+                              "NO_VERSION",
+                              "RECHECK"
+                            ],
+                            "type": "string"
+                          },
+                          "recoveryVersionId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "renewalReason": {
+                            "type": "string"
+                          },
+                          "sandboxId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "serverTime": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "sourceVersionId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "templateVersion": {
+                            "type": "string"
+                          },
+                          "versionCount": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "workspaceId": {
+                            "format": "uuid",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "workspaceId",
+                          "templateVersion",
+                          "phase",
+                          "lease",
+                          "versionCount"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "hasMore",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Scoped workspaces in descending ID order. Exact sandbox filter only matches an unreleased binding. Listing never renews a lease."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      },
+      "post": {
+        "description": "Owner scoped workspace. Only Applied confirms an operation. Preserve the original key on timeout.",
+        "operationId": "submitWorkspace",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceIntent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOperation"
+                }
+              }
+            },
+            "description": "Workspace or original intent"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    },
+    "/api/v1alpha1/workspaces/{id}": {
+      "get": {
+        "description": "Owner scoped workspace. Only Applied confirms an operation. Preserve the original key on timeout.",
+        "operationId": "getWorkspace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            },
+            "description": "Workspace or original intent"
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentSandboxProblem"
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          },
+          {
+            "sandboxApplication": []
+          }
+        ],
+        "x-internal": true
+      }
+    }
+  }
+}
