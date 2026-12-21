@@ -1,0 +1,21 @@
+name: ZSandbox Python SDK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP" .
+          python -m pip install --no-deps "$RUNNER_TEMP"/zsvirt_sdk_python-*.whl
+          python -I -m unittest discover -s tests

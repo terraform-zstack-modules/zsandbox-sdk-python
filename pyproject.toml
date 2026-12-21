@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools==82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zsvirt-sdk-python"
+version = "0.4.1rc13"
+description = "Server-side Python client for the ZSandbox tenant API"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
