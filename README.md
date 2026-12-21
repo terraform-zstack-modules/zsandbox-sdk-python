@@ -173,3 +173,7 @@ After a rejected memory wake, re-read the workspace and verify the selected
 version and its `sourceSandboxId`. Only after confirming process loss submit
 `client.submit_workspace(dict(action="wake", mode="disk", workspaceId=workspace_id, versionId=chosen, lease=w["lease"], ttlSeconds=300), key=disk_key)`.
 Use a new key for this distinct action. Never retry on permission denial.
+
+## License
+
+[Apache License 2.0](LICENSE)
