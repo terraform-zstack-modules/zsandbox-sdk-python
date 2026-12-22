@@ -16,7 +16,7 @@ Other 404 responses leave the outcome uncertain.
 ```sh
 python3 tools/generate.py src/zsvirt_sandbox/_operations.py
 python3 -m pip wheel --no-deps --wheel-dir dist .
-python3 -m pip install --no-index --no-deps dist/zsvirt_sdk_python-0.4.1rc13-py3-none-any.whl
+python3 -m pip install --no-index --no-deps dist/zsvirt_sdk_python-0.4.1rc19-py3-none-any.whl
 python3 -m unittest discover -s tests
 ```
 
@@ -26,7 +26,7 @@ set `PIP_NO_INDEX=1 PIP_FIND_LINKS=/path/to/wheelhouse` for the wheel command.
 Both versions use the distribution name `zsvirt-sdk-python` and the import
 `zsvirt_sandbox`. This gives pip a single owner for the installed files. Use
 `pip install --no-index --no-deps --force-reinstall PATH_TO_WHEEL` to switch
-between the 0.4.0 release and the 0.4.1rc13 migration candidate. Use separate
+between the 0.4.0 release and the 0.4.1rc19 migration candidate. Use separate
 virtual environments when comparing them side by side.
 
 ## Recover a failed analysis
@@ -174,6 +174,29 @@ version and its `sourceSandboxId`. Only after confirming process loss submit
 `client.submit_workspace(dict(action="wake", mode="disk", workspaceId=workspace_id, versionId=chosen, lease=w["lease"], ttlSeconds=300), key=disk_key)`.
 Use a new key for this distinct action. Never retry on permission denial.
 
+## Inventory suggestions
+
+Check `inventoryAssist` first. Combine up to five distinct exact keys with AND. Keep their order when continuing a cursor. Request prefix suggestions separately. The response contains at most ten visible hints. Never put secrets in metadata. On older services use one legacy label filter.
+
+```
+page = client.inventory(labels=[("team", "qa"), ("stage", "demo")])
+hints = client.inventory(suggest="team=")
+```
+
+## Read-only preview lookup
+
+Use the same sandbox, execution, request key and original lifetime in seconds (120 here). This sends one lookup without reopening the preview on port 8080.
+
+```
+receipt = client.lookup_preview(sandbox_id, execution_id, 120, key=original_key)
+```
+
+A closed receipt retains its preview ID. Only HTTP 404 with `PREVIEW_NOT_CREATED` confirms absence. Keep the key for `PREVIEW_UNCONFIRMED` (409), other 404 responses, denied access, cancellation and transport failures. Check access before looking up again. Never fall back to opening automatically.
+
 ## License
 
 [Apache License 2.0](LICENSE)
+
+To compare a directory version, use `client.directory(sandbox_id, check_version=digest, generation=7)` with the same path and generation as the original page. Omit paging. A result of `unknown` or an unsupported check requires manual refresh. Directory equality does not authorize writes.
+
+For logs, lifecycle or execution history, reuse the server time and a visible sequence from the same feed and filters, e.g. `client.logs(sandbox_id, as_of=page["asOf"], anchor=row["sequence"], direction="older")`. Keep sequence as a decimal string. The first page includes the anchor. Keep all parameters on cursor pages, choose older or newer and omit after. Refresh from the first page if the server time expires after ten minutes.

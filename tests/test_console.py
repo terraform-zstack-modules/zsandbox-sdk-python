@@ -38,6 +38,18 @@ class ConsoleTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         self.client = SandboxClient(f"http://127.0.0.1:{server.server_port}", lambda: "synthetic")
 
+    def test_inventory_assist(self):
+        self.server.reply = dict(asOf=AT, items=[], hasMore=False, suggestions=["team=评审+b"])
+        self.assertEqual(self.client.inventory(suggest="team=")["suggestions"], ["team=评审+b"])
+        labels = [["team", "评审+b"], ["stage", "x=y"]]
+        self.client.inventory(labels=labels)
+        self.assertEqual(json.loads(self.server.calls[-1][2]["labels"][0]), labels)
+        with self.assertRaises(ValueError):
+            self.client.inventory(labels=labels, label_key="team", label_value="old")
+        with self.assertRaises(ValueError):
+            self.client.inventory(labels=labels, suggest="team")
+        self.assertEqual(len(self.server.calls), 2)
+
     def test_conditional_write_fences(self):
         page = self.server.reply = dict(asOf=AT, items=[], hasMore=False, version="v", truncated=False)
         for editor, code in [(None, "EDITOR_UNSUPPORTED"),
@@ -55,6 +67,13 @@ class ConsoleTests(unittest.TestCase):
                      lastDenial=dict(reason="READ_DENIED", generation=1), unavailable=["dns"])
         self.server.reply = dict(asOf=AT, controlledRead="denied", preview="disabled", facts=facts)
         self.assertEqual(self.client.network(SID)["facts"], facts)
+        facts["operations"] = [dict(operation="query", target="docs", source="application-grant",
+                                    version=1, status="idle", expiresAt=AT, reason="UNOBSERVED")]
+        self.assertEqual(self.client.network(SID)["facts"]["operations"][0]["reason"], "UNOBSERVED")
+        facts["operations"][0]["reason"] = 7
+        with self.assertRaises(ProtocolError):
+            self.client.network(SID)
+        del facts["operations"]
         facts["outbound"]["observedAt"] = 7
         with self.assertRaises(ProtocolError):
             self.client.network(SID)
@@ -68,6 +87,12 @@ class ConsoleTests(unittest.TestCase):
         row = dict(workspaceId=SID, phase="Idle", lease=1, versions=[dict(versionId=SID, sourceLease=0)])
         s.reply = row
         self.assertIsNone(c.workspace(SID).get("serverTime"))
+        row["versions"][0]["recovery"] = {"disk":"RECHECK"}
+        self.assertEqual(c.workspace(SID)["versions"][0]["recovery"]["disk"], "RECHECK")
+        row["versions"][0]["recovery"]["disk"] = True
+        with self.assertRaises(ProtocolError):
+            c.workspace(SID)
+        del row["versions"][0]["recovery"]
         row.update(serverTime=AT, renewable=False, renewalReason="QUOTA", lastLease=0)
         self.assertEqual(c.workspace(SID)["versions"][0]["sourceLease"], 0)
         row.update(templateVersion="v", versionCount=1)
@@ -168,6 +193,31 @@ class ConsoleTests(unittest.TestCase):
             self.client.create_labeled("agent-linux-v3", {"k": "v"}, key="stable")
         self.assertEqual(unknown.exception.request_key, "stable")
         self.assertEqual(len(self.server.calls), 4)
+
+    def test_diagnostic_anchor(self):
+        anchor = "9007199254740993"
+        stamp = "2026-12-19T00:00:00.12345Z"
+        self.server.reply = dict(asOf=stamp, items=[dict(sequence=anchor)])
+        query = dict(as_of=stamp, anchor=anchor, direction="older")
+        self.assertEqual(self.client.lifecycle(SID, **query)["items"][0]["sequence"], anchor)
+        self.assertEqual(self.server.calls[-1][2], {"asOf": [stamp], "anchor": [anchor], "direction": ["older"]})
+        self.server.reply["asOf"] = "2026-12-19T00:00:00.123451Z"
+        with self.assertRaises(ProtocolError):
+            self.client.lifecycle(SID, **query)
+        with self.assertRaises(ValueError):
+            self.client.lifecycle(SID, after="live", **query)
+
+    def test_directory_check(self):
+        version = "a"*64
+        self.server.reply = dict(asOf=AT, version=version, truncated=False, items=[], hasMore=False, change="unchanged")
+        query = dict(check_version=version, generation=7)
+        self.assertEqual(self.client.directory(SID, **query)["change"], "unchanged")
+        self.assertEqual(self.server.calls[-1][2], {"checkVersion": [version], "generation": ["7"]})
+        self.server.reply["truncated"] = True
+        with self.assertRaises(ProtocolError):
+            self.client.directory(SID, **query)
+        with self.assertRaises(ValueError):
+            self.client.directory(SID, limit=10, **query)
 
     def test_discovery_scoped_pages_and_filters(self):
         c, s = self.client, self.server
