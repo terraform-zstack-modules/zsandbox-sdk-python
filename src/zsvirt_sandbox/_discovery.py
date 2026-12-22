@@ -104,6 +104,7 @@ def network_facts(facts):
         if (not isinstance(op, dict) or op.get("source") != "application-grant"
                 or not _number(op.get("version"), 1) or not _time(op.get("expiresAt"))
                 or not all(_text(op, k) for k in ("operation", "target", "status"))
+                or ("reason" in op and not _text(op, "reason"))
                 or not isinstance(op.get("unresolved", False), bool)
                 or ("observedAt" in op and not _time(op["observedAt"]))):
             return False

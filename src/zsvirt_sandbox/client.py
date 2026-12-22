@@ -38,6 +38,14 @@ REQUEST_KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
 BEARER_TOKEN = re.compile(r"[\x21-\x7e]+")
 
 
+def _diagnostic_instant(value):
+    if not _discovery._time(value):
+        return None
+    fraction = re.search(r"\.(\d+)", value)
+    whole = re.sub(r"\.\d+", "", value).replace("Z", "+00:00")
+    return datetime.datetime.fromisoformat(whole), fraction[1].rstrip("0") if fraction else ""
+
+
 class SandboxError(Exception):
     code = "REQUEST_FAILED"
 
@@ -151,14 +159,16 @@ def _object(data):
     return value
 
 
-def _error(response, key, eid, *, registered=False, preview_open=False):
+def _error(response, key, eid, *, registered=False, preview_open=False, preview_lookup=False):
     try:
         body = _object(_read(response, 8192))
     except ProtocolError:
         body = {}
     candidate = body.get("error")
     code = candidate if isinstance(candidate, str) and candidate in KNOWN_CODES else "HTTP_ERROR"
-    if preview_open and response.status == 404 and candidate == "PREVIEW_NOT_CREATED":
+    if preview_lookup and response.status == 409 and candidate == "PREVIEW_UNCONFIRMED":
+        code = candidate
+    if (preview_lookup or preview_open) and response.status == 404 and candidate == "PREVIEW_NOT_CREATED":
         code = candidate
     if not registered and not eid:
         candidate = body.get("executionId")
@@ -230,6 +240,7 @@ class SandboxClient:
             headers["Idempotency-Key"] = key
         if set(headers) - set(allowed_headers):
             raise ValueError("invalid SDK operation headers")
+        preview_lookup = operation == "developerPreview" and isinstance(body, dict) and body.get("action") == "lookup"
         preview_open = operation == "developerPreview" and isinstance(body, dict) and body.get("action") == "open"
         if isinstance(body, dict):
             body = json.dumps(body, ensure_ascii=False).encode()
@@ -252,7 +263,7 @@ class SandboxClient:
                 if not registered and IDENTIFIER.fullmatch(candidate):
                     eid = candidate
                 if response.status not in success:
-                    raise _error(response, key, eid, registered=registered, preview_open=preview_open)
+                    raise _error(response, key, eid, registered=registered, preview_open=preview_open, preview_lookup=preview_lookup)
                 if response.status != 204 and response.headers.get_content_type() != accept:
                     raise ProtocolError()
                 yield response
@@ -335,9 +346,30 @@ class SandboxClient:
                 raise ProtocolError()
         return doc
 
+    def lookup_preview(self, sandbox_id, execution_id, seconds, *, key, timeout=None):
+        """Check one preview request without replaying the opening."""
+        if type(seconds) is not int or not 1 <= seconds <= 600:
+            raise ValueError("expected original seconds in 1..600")
+        return self.preview(sandbox_id, dict(action="lookup", executionId=_identifier(execution_id),
+                                             port=8080, seconds=seconds, originalKey=key),
+                            key=key, timeout=timeout)
+
     def preview(self, sandbox_id, command, *, key, timeout=None):
         doc = self._json("developerPreview", path={"id": _identifier(sandbox_id)}, body=command,
                          key=key, timeout=timeout, required=("previewId", "executionId", "url", "closed"))
+        if (not isinstance(doc["url"], str) or not isinstance(doc["previewId"], str) or
+                not IDENTIFIER.fullmatch(doc["previewId"]) or type(doc["closed"]) is not bool):
+            raise ProtocolError()
+        if command.get("action") == "lookup":
+            for name in ("observedAt", "expiresAt"):
+                stamp = doc.get(name)
+                if not isinstance(stamp, str) or not re.fullmatch(
+                        r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)", stamp):
+                    raise ProtocolError()
+                try:
+                    datetime.datetime.fromisoformat(stamp[:19])
+                except ValueError:
+                    raise ProtocolError() from None
         origin = urlsplit(doc["url"])
         if (doc["executionId"] != command.get("executionId") or
                 doc["previewId"] != command.get("previewId", doc["previewId"]) or
@@ -411,10 +443,13 @@ class SandboxClient:
 
     def workspace(self, workspace_id, *, timeout=None):
         doc = self._json("getWorkspace", path={"id": _identifier(workspace_id)},
+                         headers={"X-Console-Facts": "v1"},
                          required=("workspaceId", "lease", "versions", "phase"), timeout=timeout)
         if (doc["workspaceId"] != workspace_id or not isinstance(doc["versions"], list)
                 or not _discovery.continuity(doc)
                 or not all(isinstance(v, dict) and isinstance(v.get("versionId"), str)
+                           and ("recovery" not in v or (isinstance(v["recovery"], dict)
+                                and all(isinstance(reason, str) and reason for reason in v["recovery"].values())))
                            and (v.get("sourceLease") is None
                                 or (type(v["sourceLease"]) is int and v["sourceLease"] >= 0))
                            for v in doc["versions"])):
@@ -485,10 +520,24 @@ class SandboxClient:
             raise ProtocolError()
         return doc
 
-    def directory(self, sandbox_id, *, path=None, cursor=None, limit=None, timeout=None):
-        """Read one directory page. A truncated scan does not establish absence."""
-        return self._discovery_page("listAgentSandboxDirectory", {"id": _identifier(sandbox_id)}, timeout,
-                                    path=path, cursor=cursor, limit=limit)
+    def directory(self, sandbox_id, *, path=None, cursor=None, limit=None, timeout=None,
+                  check_version=None, generation=None):
+        """Read a page or compare a version without paging. Unknown proves no equality."""
+        checking = check_version is not None or generation is not None
+        if checking and (not isinstance(check_version, str) or not re.fullmatch("[a-f0-9]{64}", check_version)
+                         or type(generation) is not int or not 1 <= generation < 2**63
+                         or cursor is not None or limit is not None):
+            raise ValueError("expected version and generation without paging")
+        doc = self._discovery_page("listAgentSandboxDirectory", {"id": _identifier(sandbox_id)}, timeout,
+                                   path=path, cursor=cursor, limit=limit, checkVersion=check_version,
+                                   generation=generation)
+        if checking:
+            expected = "unchanged" if doc["version"] == check_version else "changed"
+            if doc["items"] or doc["hasMore"] or (doc.get("change") != "unknown" and (
+                    doc["truncated"] or not re.fullmatch("[a-f0-9]{64}", doc["version"])
+                    or doc.get("change") != expected)):
+                raise ProtocolError()
+        return doc
 
     def artifacts(self, sandbox_id, *, cursor=None, limit=None, timeout=None):
         return self._discovery_page("listAgentSandboxArtifacts", {"id": _identifier(sandbox_id)}, timeout,
@@ -532,6 +581,13 @@ class SandboxClient:
     def _console_page(self, operation, sandbox_id, timeout, **query):
         path = {"id": _identifier(sandbox_id)} if sandbox_id is not None else {}
         after, generation = query.get("after"), query.get("generation")
+        anchor, direction, as_of = query.get("anchor"), query.get("direction"), query.get("asOf")
+        if anchor is not None or direction is not None:
+            if (not isinstance(anchor, str) or not re.fullmatch("[1-9][0-9]{0,18}", anchor)
+                    or int(anchor) >= 2**63 or direction not in ("older", "newer") or after is not None):
+                raise ValueError("expected sequence and older or newer direction without after")
+        if as_of is not None and (not _discovery._time(as_of) or after is not None):
+            raise ValueError("expected server asOf without after")
         if after is not None and (query.get("cursor") is not None or not isinstance(after, str) or not after):
             raise ValueError("after requires a watermark and excludes cursor")
         if generation is not None and (type(generation) is not int or generation < 0):
@@ -552,45 +608,88 @@ class SandboxClient:
                 or (after is not None and (page.get("nextCursor") or not page.get("watermark")))
                 or (after is None and page.get("hasMore", False) != bool(page.get("nextCursor")))):
             raise ProtocolError()
+        if anchor is not None and query.get("cursor") is None and (
+                not page["items"] or page["items"][0].get("sequence") != anchor):
+            raise ProtocolError()
+        if as_of is not None and _diagnostic_instant(page["asOf"]) != _diagnostic_instant(as_of):
+            raise ProtocolError()
         return page
 
     def inventory(self, *, reference=None, state=None, template=None, limit=None, offset=None,
                   created_from=None, created_to=None, vcpus=None, memory_mib=None, disk_bytes=None,
                   label_key=None, label_value=None, cursor=None, sandbox_id=None, sort=None,
-                  order=None, timeout=None):
+                  order=None, labels=None, suggest=None, timeout=None):
         """Read one page. Retain the exact filters when passing nextCursor."""
         if cursor is not None and offset is not None:
             raise ValueError("cursor and offset are mutually exclusive")
         if sort not in (None, "createdAt", "expiresAt") or order not in (None, "asc", "desc"):
             raise ValueError("invalid inventory ordering")
-        return self._console_page("queryAgentSandboxes", None, timeout, reference=reference,
+        if (label_key is None) != (label_value is None):
+            raise ValueError("provide both label_key and label_value")
+        if labels is not None and (not isinstance(labels, (list, tuple)) or not labels):
+            raise ValueError("provide nonempty label pairs")
+        seen = set()
+        for pair in ([(label_key, label_value)] if label_key is not None else []) + list(labels or []):
+            if (not isinstance(pair, (list, tuple)) or len(pair) != 2 or
+                    not all(isinstance(item, str) for item in pair) or
+                    not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", pair[0]) or
+                    pair[0].lower().startswith(("system.", "zsandbox.")) or pair[0] in seen or
+                    len(pair[1].encode()) > 256 or re.search(r"[\x00-\x1f\x7f-\x9f]", pair[1])):
+                raise ValueError("invalid inventory label")
+            seen.add(pair[0])
+        if labels is not None:
+            labels = json.dumps(labels, ensure_ascii=False, separators=(",", ":"))
+            if len(seen) > 5 or len(labels.encode()) > 2048:
+                raise ValueError("too many inventory labels")
+        if suggest is not None and (not isinstance(suggest, str) or not 1 <= len(suggest.encode()) <= 128
+                or re.search(r"[\x00-\x1f\x7f-\x9f]", suggest) or any(x is not None for x in (
+                    reference, state, template, limit, offset, created_from, created_to, vcpus, memory_mib,
+                    disk_bytes, label_key, labels, cursor, sandbox_id, sort, order))):
+            raise ValueError("use only a label prefix to request suggestions")
+        page = self._console_page("queryAgentSandboxes", None, timeout, reference=reference,
+                                  labels=labels, suggest=suggest,
                                   sandboxId=_identifier(sandbox_id) if sandbox_id is not None else None,
                                   sort=sort, order=order,
                                   state=state, templateVersion=template, limit=limit, offset=offset,
                                   createdFrom=created_from, createdTo=created_to, vcpus=vcpus,
                                   memoryMiB=memory_mib, diskBytes=disk_bytes,
                                   labelKey=label_key, labelValue=label_value, cursor=cursor)
+        if suggest is not None:
+            values = page.get("suggestions")
+            if (page["items"] or page.get("hasMore") or not isinstance(values, list) or len(values) > 10
+                    or not all(isinstance(v, str) and re.fullmatch(
+                        r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}=[^\x00-\x1f\x7f-\x9f]*", v)
+                        and not v.lower().startswith(("system.", "zsandbox."))
+                        and len(v.partition("=")[2].encode()) <= 256 for v in values)):
+                raise ProtocolError()
+        return page
 
     def executions(self, sandbox_id, *, kind=None, state=None, start=None, end=None, cursor=None,
-                   limit=None, after=None, generation=None, execution_id=None, timeout=None):
+                   limit=None, after=None, generation=None, execution_id=None, timeout=None,
+                   anchor=None, direction=None, as_of=None):
         return self._console_page("listAgentSandboxExecutions", sandbox_id, timeout, kind=kind,
                                   state=state, start=start, end=end, cursor=cursor, limit=limit,
-                                  after=after, generation=generation, executionId=execution_id)
+                                  after=after, generation=generation, executionId=execution_id,
+                                  anchor=anchor, direction=direction, asOf=as_of)
 
     def lifecycle(self, sandbox_id, *, kind=None, start=None, end=None, cursor=None,
-                  limit=None, after=None, generation=None, execution_id=None, timeout=None):
+                  limit=None, after=None, generation=None, execution_id=None, timeout=None,
+                   anchor=None, direction=None, as_of=None):
         return self._console_page("listAgentSandboxLifecycle", sandbox_id, timeout,
                                   kind=kind, start=start, end=end, cursor=cursor, limit=limit,
-                                  after=after, generation=generation, executionId=execution_id)
+                                  after=after, generation=generation, executionId=execution_id,
+                                  anchor=anchor, direction=direction, asOf=as_of)
 
     def logs(self, sandbox_id, *, source=None, level=None, q=None, start=None, end=None,
-             cursor=None, limit=None, after=None, generation=None, execution_id=None, timeout=None):
+             cursor=None, limit=None, after=None, generation=None, execution_id=None, timeout=None,
+                   anchor=None, direction=None, as_of=None):
         return self._console_page("listAgentSandboxLogs", sandbox_id, timeout, source=source,
                                   level=level, q=q, start=start, end=end, cursor=cursor, limit=limit,
-                                  after=after, generation=generation, executionId=execution_id)
+                                  after=after, generation=generation, executionId=execution_id,
+                                  anchor=anchor, direction=direction, asOf=as_of)
 
     def network(self, sandbox_id, *, timeout=None):
-        doc = self._json("getAgentSandboxNetwork", headers={"Prefer": 'include="operations"'},
+        doc = self._json("getAgentSandboxNetwork", headers={"Prefer": 'include="operations"', "X-Console-Facts": "v1"},
                          path={"id": _identifier(sandbox_id)}, timeout=timeout)
         if not all(isinstance(doc.get(k), str) and doc[k] for k in ("asOf", "controlledRead", "preview")):
             raise ProtocolError()

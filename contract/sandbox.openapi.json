@@ -930,6 +930,25 @@
           },
           "versionId": {
             "type": "string"
+          },
+          "recovery": {
+            "type": "object",
+            "description": "Per-action preflight for this version. RECHECK requires submission-time validation. Not a lease or quote.",
+            "additionalProperties": false,
+            "properties": {
+              "disk": {
+                "type": "string"
+              },
+              "memory": {
+                "type": "string"
+              },
+              "delete": {
+                "type": "string"
+              },
+              "clone": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
@@ -1048,6 +1067,10 @@
           "executionId": {
             "type": "string"
           },
+          "originalKey": {
+            "description": "Only for lookup. Must equal the original open Idempotency-Key header.",
+            "type": "string"
+          },
           "port": {
             "format": "int64",
             "type": "integer"
@@ -1076,6 +1099,10 @@
             "type": "string"
           },
           "expiresAt": {
+            "type": "string"
+          },
+          "observedAt": {
+            "description": "Server observation time for lookup, RFC3339.",
             "type": "string"
           },
           "previewId": {
@@ -2083,7 +2110,7 @@
     },
     "/api/v1alpha1/sandboxes/inventory": {
       "get": {
-        "description": "When features.inventoryQuery is true, exact sandboxId and project-scoped action hints are available. Sort by time then sandboxId in the same direction. Keep all filters and sort options unchanged across cursor pages. A hint never authorizes a write.",
+        "description": "When features.inventoryQuery is true, exact sandboxId and project-scoped action hints are available. Sort by time then sandboxId in the same direction. Keep all filters and sort options unchanged across cursor pages. A hint never authorizes a write. When inventoryAssist is available, labels is a JSON array of [key,value] string pairs. Up to five distinct keys including the legacy pair, all must match. Use suggest alone for up to ten key=value completions from the 256 most recent visible instances. Availability of a suggestion does not grant access.",
         "operationId": "queryAgentSandboxes",
         "parameters": [
           {
@@ -2229,6 +2256,22 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "labels",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "in": "query"
+          },
+          {
+            "name": "suggest",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "in": "query"
           }
         ],
         "responses": {
@@ -2258,6 +2301,14 @@
                     },
                     "partial": {
                       "type": "boolean"
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "maxItems": 10,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 321
+                      }
                     }
                   },
                   "required": [
@@ -3224,6 +3275,25 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "name": "checkVersion",
+            "in": "query",
+            "description": "Supply checkVersion and generation together without paging or file versions. Check change before using a result. Unknown includes truncated scans and legacy guests.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "generation",
+            "in": "query",
+            "description": "Supply checkVersion and generation together without paging or file versions. Check change before using a result. Unknown includes truncated scans and legacy guests.",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -3235,14 +3305,38 @@
                     "editor": {
                       "type": "object",
                       "properties": {
-                        "protocol": {"type": "integer", "enum": [1]},
-                        "sandboxId": {"type": "string", "format": "uuid"},
-                        "generation": {"type": "integer", "minimum": 1},
-                        "requiresWorkspaceForTerminal": {"type": "boolean"},
-                        "createOnly": {"type": "boolean"},
-                        "workingDirectory": {"type": "boolean"}
+                        "protocol": {
+                          "type": "integer",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        "sandboxId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "requiresWorkspaceForTerminal": {
+                          "type": "boolean"
+                        },
+                        "createOnly": {
+                          "type": "boolean"
+                        },
+                        "workingDirectory": {
+                          "type": "boolean"
+                        }
                       },
-                      "required": ["protocol", "sandboxId", "generation", "requiresWorkspaceForTerminal", "createOnly", "workingDirectory"]
+                      "required": [
+                        "protocol",
+                        "sandboxId",
+                        "generation",
+                        "requiresWorkspaceForTerminal",
+                        "createOnly",
+                        "workingDirectory"
+                      ]
                     },
                     "asOf": {
                       "format": "date-time",
@@ -3292,6 +3386,14 @@
                     },
                     "version": {
                       "type": "string"
+                    },
+                    "change": {
+                      "type": "string",
+                      "enum": [
+                        "unchanged",
+                        "changed",
+                        "unknown"
+                      ]
                     }
                   },
                   "required": [
@@ -3405,6 +3507,36 @@
             "name": "after",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "asOf",
+            "description": "Reuse a server clock reading no older than ten minutes. Cannot follow live events while pinned.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "anchor",
+            "description": "Visible sequence in this filtered range. Supply with direction. Includes the anchor on the first page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "description": "Direction from anchor in sequence order. Cannot be combined with after.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "older",
+                "newer"
+              ]
             }
           }
         ],
@@ -4174,6 +4306,36 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "asOf",
+            "description": "Reuse a server clock reading no older than ten minutes. Cannot follow live events while pinned.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "anchor",
+            "description": "Visible sequence in this filtered range. Supply with direction. Includes the anchor on the first page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "description": "Direction from anchor in sequence order. Cannot be combined with after.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "older",
+                "newer"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4372,6 +4534,36 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "asOf",
+            "description": "Reuse a server clock reading no older than ten minutes. Cannot follow live events while pinned.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "anchor",
+            "description": "Visible sequence in this filtered range. Supply with direction. Includes the anchor on the first page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "description": "Direction from anchor in sequence order. Cannot be combined with after.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "older",
+                "newer"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4545,6 +4737,15 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "asOf",
+            "description": "Reuse a server clock reading no older than ten minutes. Cannot follow live events while pinned.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -4570,7 +4771,6 @@
                               "null"
                             ]
                           },
-
                           "cpuPeak": {
                             "format": "double",
                             "type": [
@@ -4603,7 +4803,6 @@
                               "null"
                             ]
                           },
-
                           "diskPeak": {
                             "format": "double",
                             "type": [
@@ -4641,7 +4840,6 @@
                               "null"
                             ]
                           },
-
                           "memoryPeak": {
                             "format": "double",
                             "type": [
@@ -4669,6 +4867,16 @@
                           "valid": {
                             "format": "int64",
                             "type": "integer"
+                          },
+                          "gapReason": {
+                            "type": "string",
+                            "description": "Last failed observation, missing or pending sample, or missing CPU baseline. Only with envelope=1."
+                          },
+                          "lagSeconds": {
+                            "type": "integer",
+                            "format": "int64",
+                            "minimum": 0,
+                            "description": "Largest observed delay from UTC bucket start to a valid collection in this interval. Only with envelope=1."
                           }
                         },
                         "type": "object"
@@ -4729,6 +4937,17 @@
                 "include=\"operations\""
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "Request optional recovery or observation reasons. Older servers may omit them.",
+            "in": "header",
+            "name": "X-Console-Facts",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "v1"
+              ]
             }
           }
         ],
@@ -4844,6 +5063,10 @@
                               "version": {
                                 "format": "int64",
                                 "type": "integer"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "description": "Observation outcome for the currently authorized tuple. Unresolved does not erase a settled result."
                               }
                             },
                             "required": [
@@ -4923,7 +5146,7 @@
     },
     "/api/v1alpha1/sandboxes/{id}/previews": {
       "post": {
-        "description": "Open with executionId, port 8080 and seconds 1..600. Approve with previewId and browser fingerprint from that origin. Close with previewId. Never share management credentials.",
+        "description": "Open with executionId, port 8080 and seconds 1..600. Approve with previewId and browser fingerprint from that origin. Close with previewId. Never share management credentials. Read-only lookup uses action lookup, the original executionId, port, seconds and originalKey. 409 PREVIEW_UNCONFIRMED retains the key. Only 404 PREVIEW_NOT_CREATED settles absence. Closed receipts cannot be visited.",
         "operationId": "developerPreview",
         "parameters": [
           {
@@ -6302,6 +6525,17 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Request optional recovery or observation reasons. Older servers may omit them.",
+            "in": "header",
+            "name": "X-Console-Facts",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "v1"
+              ]
             }
           }
         ],

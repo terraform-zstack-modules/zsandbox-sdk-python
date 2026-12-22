@@ -217,6 +217,13 @@ class ClientTests(unittest.TestCase):
                 self.assertEqual((caught.exception.status, caught.exception.code), (status, expected))
         self.assertEqual(self.state["effects"]["original"], 4)
 
+    def test_lookup_preview_stays_pending(self):
+        self.state["preview_error"] = 409, "PREVIEW_UNCONFIRMED"
+        with self.assertRaises(SandboxError) as caught:
+            self.client.lookup_preview(SID, OID, 120, key="original")
+        self.assertEqual(caught.exception.code, "PREVIEW_UNCONFIRMED")
+        self.assertEqual(self.state["effects"]["original"], 1)
+
     def test_developer_input_is_not_replayed(self):
         with self.assertRaises(UnknownOutcome):
             self.client.developer(SID, dict(action="input", sequence=1, input=b"test", executionId=OID), key="input")
