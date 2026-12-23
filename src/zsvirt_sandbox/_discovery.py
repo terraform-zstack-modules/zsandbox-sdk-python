@@ -105,6 +105,8 @@ def network_facts(facts):
                 or not _number(op.get("version"), 1) or not _time(op.get("expiresAt"))
                 or not all(_text(op, k) for k in ("operation", "target", "status"))
                 or ("reason" in op and not _text(op, "reason"))
+                or not _number(op.get("rateLimitedCount", 0))
+                or not _number(op.get("rateWindowSeconds", 1), 1)
                 or not isinstance(op.get("unresolved", False), bool)
                 or ("observedAt" in op and not _time(op["observedAt"]))):
             return False

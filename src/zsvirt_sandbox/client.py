@@ -57,6 +57,19 @@ class SandboxError(Exception):
         detail = f" (HTTP {status})" if status is not None else ""
         super().__init__(f"{self.code}{detail}")
 
+    def recovery(self, *, write: bool) -> str:
+        """Advice only. Never change the key or replay an uncertain write."""
+        if self.status in (401, 403, 501):
+            return "stop"
+        if self.status == 404 and self.code == "PREVIEW_NOT_CREATED":
+            return "not_created"
+        if self.status == 409 and self.code == "PREVIEW_UNCONFIRMED":
+            return "check_original"
+        if (self.status in (408, 429) or (self.status or 0) >= 500 or
+                self.code in ("OUTCOME_UNKNOWN", "REQUEST_TIMEOUT", "TRANSPORT_ERROR", "INVALID_REPLY")):
+            return "check_original" if write else "retry_read"
+        return "stop"
+
 
 class PermissionDenied(SandboxError):
     code = "PERMISSION_DENIED"
